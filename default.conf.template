@@ -1,0 +1,35 @@
+server {
+    listen 80;
+
+    # سلامت پل (بدون رفتن به سرور خارج): https://دامنه-آروان/healthz  ->  ok
+    location = /healthz {
+        default_type text/plain;
+        return 200 "ok";
+    }
+
+    # /p8443  ->  پورت 8443 سرور خارج
+    location ~ ^/p(?<up>[0-9]+)$ {
+        proxy_pass https://${FOREIGN_IP}:$up;
+        proxy_ssl_server_name on;
+        proxy_ssl_name ${FOREIGN_NAME};
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+
+    # بقیه‌ی مسیرها (مثلاً /)  ->  پورت پیش‌فرض (FOREIGN_PORT)
+    location / {
+        proxy_pass https://${FOREIGN_IP}:${FOREIGN_PORT};
+        proxy_ssl_server_name on;
+        proxy_ssl_name ${FOREIGN_NAME};
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+}
